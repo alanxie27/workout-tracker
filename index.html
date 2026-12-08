@@ -27,8 +27,8 @@
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1s1 2.2 1 3.5c0 .9-.4 1.5-.4 1.5S10.8 5.6 11.5 4c1.6 1.6 2.5 3.4 2.5 5.3 0 3.2-2.7 5.7-6 5.7s-6-2.5-6-5.7C2 5.9 5.4 3.2 8 1z"/></svg>
                 <span id="streakChipVal">0 wk</span>
             </span>
-            <button id="showSettings" class="btn-icon" aria-label="Settings: weekly split, export, import"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button>
-            <button id="darkModeToggle" class="btn-icon" aria-label="Toggle light/dark theme"></button>
+            <button id="showSettings" class="btn-icon" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+            <button id="darkModeToggle" class="btn-icon" aria-label="Toggle theme"></button>
         </div>
     </header>
 
@@ -57,7 +57,7 @@
         <section id="upperA-section" class="workout-day active">
             <h2 class="visually-hidden">Upper Body A Exercises</h2>
             <div class="exercises-list">
-                <p class="empty-state">No exercises added yet.</p>
+                <p class="empty-state">No exercises.</p>
             </div>
             <button class="btn-complete-workout" data-day="upperA"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>Complete Upper A</button>
         </section>
@@ -65,7 +65,7 @@
         <section id="upperB-section" class="workout-day">
             <h2 class="visually-hidden">Upper Body B Exercises</h2>
             <div class="exercises-list">
-                <p class="empty-state">No exercises added yet.</p>
+                <p class="empty-state">No exercises.</p>
             </div>
             <button class="btn-complete-workout" data-day="upperB"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>Complete Upper B</button>
         </section>
@@ -73,7 +73,7 @@
         <section id="lowerA-section" class="workout-day">
             <h2 class="visually-hidden">Lower Body A Exercises</h2>
             <div class="exercises-list">
-                <p class="empty-state">No exercises added yet.</p>
+                <p class="empty-state">No exercises.</p>
             </div>
             <button class="btn-complete-workout" data-day="lowerA"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>Complete Lower A</button>
         </section>
@@ -81,7 +81,7 @@
         <section id="lowerB-section" class="workout-day">
             <h2 class="visually-hidden">Lower Body B Exercises</h2>
             <div class="exercises-list">
-                <p class="empty-state">No exercises added yet.</p>
+                <p class="empty-state">No exercises.</p>
             </div>
             <button class="btn-complete-workout" data-day="lowerB"><svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.5 3.5L13 4.5"/></svg>Complete Lower B</button>
         </section>
@@ -95,7 +95,6 @@
             <button id="sideAdd" class="btn-side-add" type="button">
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>Add exercise
             </button>
-            <p class="side-hint">Complete saves today's weights and reps into Progress and History.</p>
         </aside>
 
         </div>
@@ -170,7 +169,7 @@
                 <h2>Add exercise</h2>
                 <div class="field">
                     <label class="f-label" for="exerciseName">Name</label>
-                    <input type="text" id="exerciseName" class="sheet-input" placeholder="e.g. Bench Press">
+                    <input type="text" id="exerciseName" class="sheet-input" placeholder="Bench Press">
                 </div>
                 <div class="sheet-btns">
                     <button id="closeModal" class="btn-ghost">Cancel</button>
@@ -199,7 +198,7 @@
                 </div>
 
                 <div class="field">
-                    <label class="f-label">Reps this time <span class="f-hint">— only if below max; shows faded on the card</span></label>
+                    <label class="f-label">Reps hit</label>
                     <input type="text" class="sheet-input num" data-field="actualReps" placeholder="e.g. 7-6-6">
                 </div>
 
@@ -219,7 +218,7 @@
                 </div>
 
                 <div class="field">
-                    <label class="f-label">Go to failure</label>
+                    <label class="f-label">To failure</label>
                     <select class="sheet-input" data-field="goToFailure">
                         <option value="No">No</option>
                         <option value="Yes">Yes</option>
@@ -228,7 +227,7 @@
                 </div>
 
                 <div class="field">
-                    <label class="f-label">Begin cooldown <span class="f-hint">— reminds you when this exercise is checked off</span></label>
+                    <label class="f-label">Cooldown reminder</label>
                     <select class="sheet-input" data-field="cooldown">
                         <option value="No">No</option>
                         <option value="Yes">Yes</option>
@@ -236,14 +235,14 @@
                 </div>
 
                 <div class="field">
-                    <label class="f-label" for="ef-altOf">Alternative to <span class="f-hint">— same-day backup, checks off together</span></label>
+                    <label class="f-label" for="ef-altOf">Alternative to</label>
                     <select id="ef-altOf" class="sheet-input">
                         <option value="">None</option>
                     </select>
                 </div>
 
                 <div class="field">
-                    <label class="f-label" for="ef-syncOf">Sync with <span class="f-hint">— links to an exercise in the paired day (A ↔ B), stats copy both ways</span></label>
+                    <label class="f-label" for="ef-syncOf">Sync with</label>
                     <select id="ef-syncOf" class="sheet-input">
                         <option value="">None</option>
                     </select>
@@ -251,7 +250,7 @@
 
                 <div class="field">
                     <label class="f-label">Tips</label>
-                    <textarea class="sheet-input" data-field="tips" rows="3" placeholder="Form cues — wrap text in *red*...*red* for color"></textarea>
+                    <textarea class="sheet-input" data-field="tips" rows="3" placeholder="Form cues. *red*text*red* colors it"></textarea>
                 </div>
 
                 <div class="sheet-btns">
@@ -280,9 +279,10 @@
                     <p id="splitNote" class="split-note"></p>
                 </div>
 
+                <label class="f-label data-label">Data</label>
                 <div class="backup-row">
-                    <button id="exportBtn" class="btn-secondary">Export data</button>
-                    <button id="importBtn" class="btn-secondary">Import data</button>
+                    <button id="exportBtn" class="btn-secondary">Export</button>
+                    <button id="importBtn" class="btn-secondary">Import</button>
                     <input type="file" id="importFile" accept=".json" style="display: none;">
                 </div>
 
@@ -315,11 +315,13 @@
 
         <!-- COOLDOWN REMINDER: slides down from the top when an exercise
              with "Begin cooldown: Yes" is checked off; tap to dismiss -->
+        <div id="statusToast" class="status-toast" role="status"></div>
+
         <div id="cooldownToast" class="cooldown-toast" role="status">
             <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1v14M8 4L5.5 2M8 4l2.5-2M8 12l-2.5 2M8 12l2.5 2M2 4.5l12 7M4 4.2l-.7-3M4 4.2 1 5M12 11.8l.7 3M12 11.8l3-.8M14 4.5l-12 7M12 4.2l.7-3M12 4.2l3 .8M4 11.8l-.7 3M4 11.8l-3-.8"/></svg>
             <div class="ct-text">
                 <strong>Cooldown time</strong>
-                Begin your cooldown during the next exercise&rsquo;s rest breaks.
+                Start it in the next rest.
             </div>
         </div>
 

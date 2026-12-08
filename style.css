@@ -23,12 +23,15 @@ body {
     --line: #e3e3dd;         /* hairline borders */
     --text: #1c1c1f;         /* primary text */
     --muted: #71717a;        /* secondary text, idle icons */
-    --brass: #a87f1c;        /* THE accent - deeper gold for light bg */
-    --brass-ink: #ffffff;    /* text placed on brass */
-    --brass-soft: rgba(168, 127, 28, 0.12);  /* brass tint for focus rings */
+    --brass: #191970;        /* THE accent: midnight blue fill (name kept from the old brass) */
+    --brass-ink: #ffffff;    /* text placed on the accent fill */
+    --brass-soft: rgba(25, 25, 112, 0.10);   /* accent tint for selected rows, focus glow */
+    --accent-line: #4b4bc8;  /* accent borders and focus rings */
+    --accent-border: #4b4bc8;
+    --accent-ink: #191970;   /* accent used as text or chart ink */
     --moss: #2e9d6e;         /* done / success */
-    --ember: #d24936;        /* destructive only */
-    --radius: 14px;
+    --ember: #c2402e;        /* destructive only */
+    --radius: 12px;
 
     /* tip markup colors (*red*...*red* etc.) - darker tones so they
        stay legible on the light ground */
@@ -48,17 +51,21 @@ body {
 }
 
 body.dark-mode {
-    --bg: #0c0c0e;           /* ink ground */
-    --card: #17171a;         /* graphite cards */
-    --card-2: #1e1e22;
-    --line: #27272d;
-    --text: #f4f4f2;
-    --muted: #8e8e98;
-    --brass: #d4a72c;        /* brighter brass holds contrast on ink */
-    --brass-ink: #141003;    /* near-black text on brass (not white!) */
-    --brass-soft: rgba(212, 167, 44, 0.16);
-    --moss: #58b98a;
-    --ember: #e0604e;
+    /* hub tokens */
+    --bg: #0e0e0d;
+    --card: #171716;         /* panel */
+    --card-2: #1f1f1d;       /* active / inset */
+    --line: #2b2b28;
+    --text: #edebe6;
+    --muted: #a8a59d;
+    --brass: #191970;        /* accent fill */
+    --brass-ink: #edebe6;
+    --brass-soft: #12122e;   /* accent-bg */
+    --accent-line: #4b4bc8;
+    --accent-border: #2e2e8a;
+    --accent-ink: #9a9af5;
+    --moss: #7bc48a;         /* ok */
+    --ember: #f58b7a;        /* danger */
 
     /* brighter markup tones for the dark ground */
     --c-red: #e0604e;
@@ -95,7 +102,7 @@ button {
 
 button:focus-visible,
 .sheet-input:focus-visible {
-    outline: 2px solid var(--brass);
+    outline: 2px solid var(--accent-line);
     outline-offset: 2px;
 }
 
@@ -156,7 +163,7 @@ header h1 {
     white-space: nowrap;
 }
 
-.streak-chip svg { color: var(--brass); }
+.streak-chip svg { color: var(--accent-ink); }
 
 .btn-icon {
     width: 36px;
@@ -205,7 +212,7 @@ main {
 
 .tab-btn.active {
     color: var(--text);
-    border-bottom-color: var(--brass);
+    border-bottom-color: var(--accent-ink);
 }
 
 /* finished days get a small moss check after the label */
@@ -268,7 +275,7 @@ main {
     text-transform: uppercase;
     letter-spacing: 0.12em;
     font-weight: 700;
-    color: var(--brass);
+    color: var(--accent-ink);
     padding: 10px 14px 0;
 }
 
@@ -317,7 +324,7 @@ main {
     padding: 0;
 }
 
-.exercise-card.next-up .check { border-color: var(--brass); }
+.exercise-card.next-up .check { border-color: var(--accent-ink); }
 
 .exercise-card.done .check {
     background: var(--moss);
@@ -383,7 +390,7 @@ main {
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--brass);
+    color: var(--accent-ink);
     background: var(--card);
 }
 
@@ -443,9 +450,9 @@ main {
 
 /* --- meta rows: prose fields below the numbers --- */
 .card-meta {
-    padding: 11px 14px 2px;
+    padding: 10px 14px 2px;
     display: grid;
-    gap: 7px;
+    gap: 5px;
 }
 
 .card-meta .m {
@@ -456,7 +463,7 @@ main {
 
 .card-meta .k {
     color: var(--muted);
-    width: 88px;
+    width: 84px;
     flex-shrink: 0;
 }
 
@@ -467,7 +474,7 @@ main {
 }
 
 .card-meta .val.failure {
-    color: var(--brass);
+    color: var(--accent-ink);
     font-weight: 600;
 }
 
@@ -491,10 +498,18 @@ main {
 
 .icon-btn:active { background: var(--card-2); }
 
-/* quick log (bolt) is the highlighted action */
+/* quick log is the highlighted action: icon plus a short label */
 .icon-btn.log {
-    color: var(--brass);
+    width: auto;
+    min-width: 44px;
+    padding: 0 14px 0 12px;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-ink);
     background: var(--brass-soft);
+    border: 1px solid var(--accent-border);
+    margin-right: 4px;
 }
 
 /* delete sits apart, in ember */
@@ -513,6 +528,7 @@ main {
     gap: 8px;
     background: var(--brass);
     color: var(--brass-ink);
+    border: 1px solid var(--accent-border);
     border-radius: 13px;
     padding: 14px;
     font-size: 14.5px;
@@ -532,6 +548,7 @@ main {
     border-radius: 17px;
     background: var(--brass);
     color: var(--brass-ink);
+    border: 1px solid var(--accent-border);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -626,7 +643,7 @@ main {
 
 .sheet-input:focus {
     outline: none;
-    border-color: var(--brass);
+    border-color: var(--accent-ink);
     box-shadow: 0 0 0 3px var(--brass-soft);
 }
 
@@ -678,6 +695,7 @@ select.sheet-input { cursor: pointer; }
     padding: 12px;
     background: var(--brass);
     color: var(--brass-ink);
+    border: 1px solid var(--accent-border);
     border-radius: 12px;
     font-weight: 700;
     text-align: center;
@@ -701,7 +719,7 @@ select.sheet-input { cursor: pointer; }
     width: min(calc(100% - 28px), 420px);
     padding: 12px 16px;
     background: var(--card);
-    border: 1px solid var(--brass);
+    border: 1px solid var(--accent-line);
     border-radius: var(--radius);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
     z-index: 3000;
@@ -719,7 +737,7 @@ select.sheet-input { cursor: pointer; }
 
 .cooldown-toast svg {
     flex-shrink: 0;
-    color: var(--brass);
+    color: var(--accent-ink);
 }
 
 .ct-text {
@@ -737,6 +755,28 @@ select.sheet-input { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
     .cooldown-toast { transition: opacity 0.25s ease; }
 }
+
+/* short status line (workout saved); same slot as the cooldown toast */
+.status-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 12px);
+    max-width: calc(100% - 32px);
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    z-index: 3000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.status-toast.show { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .status-toast { transition: opacity 0.2s ease; } }
 
 /* ---------- HISTORY SHEET ---------- */
 .stat-tiles {
@@ -764,7 +804,7 @@ select.sheet-input { cursor: pointer; }
     gap: 5px;
 }
 
-.stat-tile .l svg { color: var(--brass); }
+.stat-tile .l svg { color: var(--accent-ink); }
 
 .stat-tile .v {
     font-size: 17px;
@@ -830,7 +870,7 @@ select.sheet-input { cursor: pointer; }
 }
 
 .calendar-day.today {
-    box-shadow: inset 0 0 0 1.5px var(--brass);
+    box-shadow: inset 0 0 0 1.5px var(--accent-line);
     font-weight: 700;
 }
 
@@ -871,7 +911,7 @@ select.sheet-input { cursor: pointer; }
     cursor: pointer;
 }
 
-.progress-row:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+.progress-row:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; }
 
 .progress-name { flex: 1; min-width: 0; }
 .progress-name b {
@@ -900,7 +940,7 @@ select.sheet-input { cursor: pointer; }
     font-weight: 700;
 }
 
-.progress-detail { position: relative; padding: 0 14px 12px; color: var(--brass); }
+.progress-detail { position: relative; padding: 0 14px 12px; color: var(--accent-ink); }
 .progress-detail .progress-chart { display: block; height: 110px; width: calc(100% - 36px); }
 .progress-range {
     position: absolute;
@@ -973,8 +1013,9 @@ select.sheet-input { cursor: pointer; }
 .backup-row {
     display: flex;
     gap: 10px;
-    margin: 16px 0 4px;
+    margin: 8px 0 0;
 }
+.data-label { margin-top: 20px; margin-bottom: 0; }
 
 .btn-secondary {
     flex: 1;
@@ -1033,18 +1074,18 @@ select.sheet-input { cursor: pointer; }
     position: relative;
 }
 .sync-chip::after { content: ''; position: absolute; inset: -5px; }  /* widens the tap area */
-.sync-chip:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.sync-chip:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: none; }
 .sync-chip[data-phase="synced"] .sync-dot { background: var(--moss); }
 .sync-chip[data-phase="pending"] .sync-dot,
-.sync-chip[data-phase="syncing"] .sync-dot { background: var(--brass); }
+.sync-chip[data-phase="syncing"] .sync-dot { background: var(--accent-line); }
 /* Not synced is the one state that must not be missed: text and border turn too,
    so it does not rest on the dot's color alone. */
 .sync-chip[data-phase="error"],
 .sync-chip[data-phase="notice"],
-.sync-chip[data-phase="signedOut"] { color: var(--text); border-color: var(--brass); }
+.sync-chip[data-phase="signedOut"] { color: var(--text); border-color: var(--accent-ink); }
 .sync-chip[data-phase="error"] .sync-dot,
-.sync-chip[data-phase="notice"] .sync-dot { background: var(--brass); }
+.sync-chip[data-phase="notice"] .sync-dot { background: var(--accent-line); }
 .sync-note { font-size: 13px; line-height: 1.5; color: var(--muted); margin: 0 0 12px; }
 .sync-note strong { color: inherit; font-weight: 600; word-break: break-all; }
 .sync-error { font-size: 13px; line-height: 1.5; font-weight: 600; margin: 0 0 12px; }
@@ -1057,8 +1098,10 @@ html.embed header { padding-top: 10px; }
 
 /* Three chips and a title do not fit one row on a narrow phone. */
 @media (max-width: 420px) {
-    header { flex-wrap: wrap; }
-    .header-actions { margin-left: auto; }
+    header { flex-wrap: wrap; padding: 14px 16px 2px; row-gap: 4px; }
+    header h1 { font-size: 22px; }
+    .header-actions { margin-left: auto; gap: 6px; margin-top: 0; }
+    .streak-chip, .sync-chip { padding: 4px 8px; }
 }
 
 /* ---------- DESKTOP (768px and up) ---------- */
@@ -1081,7 +1124,7 @@ html.embed header { padding-top: 10px; }
 
     /* hover feedback (touch devices don't hover) */
     .icon-btn:hover { background: var(--card-2); color: var(--text); }
-    .icon-btn.log:hover { background: var(--brass-soft); color: var(--brass); }
+    .icon-btn.log:hover { background: var(--brass-soft); color: var(--accent-ink); }
     .icon-btn.danger:hover { color: var(--ember); }
     .btn-icon:hover,
     .btn-calendar-nav:hover,
@@ -1117,7 +1160,7 @@ html.embed header { padding-top: 10px; }
     font-weight: 600;
     color: var(--muted);
 }
-.view-btn.active { background: var(--brass); color: var(--brass-ink); }
+.view-btn.active { background: var(--brass); color: var(--brass-ink); box-shadow: inset 0 0 0 1px var(--accent-border); }
 .view-btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 .view { display: none; }
@@ -1149,7 +1192,7 @@ body:not([data-view="train"]) #showAddModal { display: none; }
     font-weight: 600;
 }
 .pg-chip.on { background: var(--text); border-color: var(--text); color: var(--bg); }
-.pg-chip:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.pg-chip:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
 .progress-list .progress-row + .progress-row { border-top: 1px solid var(--line); }
 .progress-row.sel { background: var(--brass-soft); }
@@ -1170,7 +1213,7 @@ body:not([data-view="train"]) #showAddModal { display: none; }
     gap: 4px;
     min-height: 44px;
     padding-right: 10px;
-    color: var(--brass);
+    color: var(--accent-ink);
     font-weight: 600;
     font-size: 14px;
 }
@@ -1181,7 +1224,7 @@ body:not([data-view="train"]) #showAddModal { display: none; }
 .pg-ranges { display: flex; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; }
 .pg-ranges button { min-width: 44px; min-height: 34px; border-radius: 7px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .pg-ranges button.on { background: var(--card-2); color: var(--text); box-shadow: inset 0 0 0 1px var(--line); }
-.pg-ranges button:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+.pg-ranges button:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 
 .pg-chart {
     margin-top: 12px;
@@ -1189,7 +1232,7 @@ body:not([data-view="train"]) #showAddModal { display: none; }
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 14px;
-    color: var(--brass);
+    color: var(--accent-ink);
 }
 .pg-plot { position: relative; height: 170px; margin-right: 34px; }
 .pg-plot .progress-chart { display: block; width: 100%; height: 170px; overflow: visible; }
@@ -1198,10 +1241,10 @@ body:not([data-view="train"]) #showAddModal { display: none; }
     width: 8px; height: 8px;
     margin: -4px 0 0 -4px;
     border-radius: 50%;
-    background: var(--brass);
+    background: var(--accent-ink);
     box-shadow: 0 0 0 2px var(--card);
 }
-.pg-plot i.hollow { background: var(--card); box-shadow: inset 0 0 0 2px var(--brass); }
+.pg-plot i.hollow { background: var(--card); box-shadow: inset 0 0 0 2px var(--accent-ink); }
 .pg-plot .hi, .pg-plot .lo {
     position: absolute;
     right: -34px;
@@ -1249,7 +1292,7 @@ body.pg-open .pg-list { display: none; }
 .card-trend .t-l { color: var(--muted); white-space: nowrap; }
 .card-trend .t-v { flex: 1; min-width: 0; font-weight: 600; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-trend .t-d { font-weight: 600; color: var(--muted); white-space: nowrap; }
-.card-trend:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.card-trend:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
 
 /* ---------- history ---------- */
 .cal-card {
@@ -1268,7 +1311,7 @@ button.calendar-day {
     font-size: 12.5px;
     font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
-button.calendar-day:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+button.calendar-day:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 .calendar-day.selected { background: var(--card-2); box-shadow: inset 0 0 0 1.5px var(--text); }
 .calendar-day .dot { position: absolute; left: 50%; bottom: 5px; margin-left: -3px; }
 
@@ -1306,7 +1349,7 @@ button.calendar-day:focus-visible { outline: 2px solid var(--brass); outline-off
 .hs-recent b { flex: 1; font-weight: 600; }
 .hs-recent small { color: var(--muted); }
 .hs-recent.sel { background: var(--brass-soft); }
-.hs-lift:focus-visible, .hs-recent:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
+.hs-lift:focus-visible, .hs-recent:focus-visible { outline: 2px solid var(--accent-line); outline-offset: -2px; }
 
 /* ---------- wide screens (MacBook): side by side ---------- */
 @media (min-width: 960px) {
@@ -1345,7 +1388,7 @@ button.calendar-day:focus-visible { outline: 2px solid var(--brass); outline-off
     }
     #view-train .tab-btn.active {
         background: var(--card);
-        box-shadow: inset 3px 0 0 var(--brass), inset 0 0 0 1px var(--line);
+        box-shadow: inset 3px 0 0 var(--accent-line), inset 0 0 0 1px var(--line);
     }
     #view-train .tab-btn.off-cycle { font-size: 13px; }
     .rail-note { display: block; padding: 10px 14px 0; font-size: 12px; color: var(--muted); }
@@ -1406,5 +1449,4 @@ button.calendar-day:focus-visible { outline: 2px solid var(--brass); outline-off
     color: var(--text);
 }
 .btn-side-add:hover { border-color: var(--muted); }
-.btn-side-add:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
-.side-hint { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0 2px; }
+.btn-side-add:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }

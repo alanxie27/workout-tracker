@@ -439,13 +439,13 @@ function failureRow(value) {
 // "Cooldown" row - only rendered when the reminder is turned on
 function cooldownRow(value) {
     if (value !== 'Yes') return '';
-    return '<div class="m"><span class="k">Cooldown</span><span class="val">Reminder when done</span></div>';
+    return '<div class="m"><span class="k">Cooldown</span><span class="val">Reminder on</span></div>';
 }
 
 // one tile of the 4-column stat grid; `note` is an optional user-entered
 // value shown faded underneath (e.g. reps actually hit when below max)
 function statTile(label, value, note) {
-    const display = (value && value.trim() !== '') ? parseColorText(value) : '—';
+    const display = (value && value.trim() !== '') ? parseColorText(value) : '–';
 
     let sub = '';
     if (note && note.trim() !== '' && note.trim() !== (value || '').trim()) {
@@ -476,7 +476,7 @@ function cardTrend(name) {
     const last = progressNum(l.last) + (l.lastReps ? ' × ' + l.lastReps : '');
     const when = progressDay(l.lastDay);
     return '<button type="button" class="card-trend" data-lift="' + progressText(l.lift) + '" aria-label="Open ' + progressText(l.name) + ' in Progress">' +
-        '<span class="t-l">Last · ' + when + '</span><span class="t-v">' + progressText(last) + '</span>' +
+        '<span class="t-l">' + when + '</span><span class="t-v">' + progressText(last) + '</span>' +
         (l.points.length > 1 ? '<span class="progress-spark ' + d.tone + '">' + progressChart(l.points, 52, 20, false).svg + '</span>' : '') +
         '<span class="t-d ' + d.tone + '">' + (l.bump ? 'add weight' : d.text) + '</span></button>';
 }
@@ -519,7 +519,7 @@ function createExerciseCard(day, exercise, index, isUpNext, pairedDay) {
     exerciseCard.innerHTML = `
         ${isUpNext ? '<div class="card-upnext">Up next</div>' : ''}
         <div class="card-head">
-            <button class="btn-collapse" data-day="${day}" data-index="${index}" aria-label="Expand or collapse">${ICONS.chevron}</button>
+            <button class="btn-collapse" data-day="${day}" data-index="${index}" aria-label="Expand or collapse" aria-expanded="${exercise.collapsed ? 'false' : 'true'}">${ICONS.chevron}</button>
             <button class="check exercise-done" data-day="${day}" data-index="${index}" aria-label="Mark exercise done">${ICONS.check}</button>
             <span class="exercise-name">${parseColorText(exercise.name)}</span>
             ${isSynced ? `<span class="duplicate-badge">${ICONS.link}synced</span>` : ''}
@@ -534,7 +534,7 @@ function createExerciseCard(day, exercise, index, isUpNext, pairedDay) {
             ${metaRows ? `<div class="card-meta">${metaRows}</div>` : ''}
             ${cardTrend(exercise.name)}
             <div class="card-actions">
-                <button class="icon-btn btn-quick-edit log" data-day="${day}" data-index="${index}" aria-label="Quick log weight and reps">${ICONS.bolt}</button>
+                <button class="icon-btn btn-quick-edit log" data-day="${day}" data-index="${index}" aria-label="Quick log weight and reps">${ICONS.bolt}Log</button>
                 <button class="icon-btn btn-edit" data-day="${day}" data-index="${index}" aria-label="Edit exercise">${ICONS.pencil}</button>
                 <button class="icon-btn btn-up" data-day="${day}" data-index="${index}" aria-label="Move up">${ICONS.up}</button>
                 <button class="icon-btn btn-down" data-day="${day}" data-index="${index}" aria-label="Move down">${ICONS.down}</button>
@@ -633,7 +633,7 @@ function rerenderAllExercises() {
 
     workoutSections.forEach(function(section) {
         const list = section.querySelector('.exercises-list');
-        list.innerHTML = '<p class="empty-state">No exercises added yet.</p>';
+        list.innerHTML = '<p class="empty-state">No exercises.</p>';
     });
 
     renderAllExercises();
@@ -737,7 +737,7 @@ addExerciseBtn.addEventListener('click', function() {
     const exerciseNameValue = exerciseName.value;
 
     if (exerciseNameValue.trim() === '') {
-        alert("Please enter an exercise name!");
+        alert("Enter a name.");
         return;
     }
 
@@ -843,7 +843,7 @@ document.addEventListener('click', function(event) {
 
     // delete (with confirm)
     if (btn.classList.contains('btn-delete')) {
-        if (confirm('Are you sure you want to delete this exercise?')) {
+        if (confirm('Delete this exercise?')) {
             const removed = workoutData[workoutDay].splice(exerciseIndex, 1)[0];
 
             // a group of one is no group - unlink the leftover partner
@@ -894,6 +894,16 @@ document.addEventListener('click', function(event) {
 // Shown when an exercise with "Begin cooldown: Yes" is checked
 // off. Tap anywhere on it to dismiss; it also auto-hides.
 // ============================================================
+
+// short status line (workout saved); replaces the blocking alert
+const statusToast = document.getElementById('statusToast');
+let statusToastTimer = null;
+function showStatus(text) {
+    statusToast.textContent = text;
+    statusToast.classList.add('show');
+    clearTimeout(statusToastTimer);
+    statusToastTimer = setTimeout(function () { statusToast.classList.remove('show'); }, 3500);
+}
 
 const cooldownToast = document.getElementById('cooldownToast');
 let cooldownToastTimer = null;
@@ -1019,7 +1029,7 @@ editSave.addEventListener('click', function() {
 
     const nameInput = editSheet.querySelector('[data-field="name"]');
     if (nameInput.value.trim() === '') {
-        alert('Exercise name cannot be empty!');
+        alert('Enter a name.');
         return;
     }
 
@@ -1164,18 +1174,18 @@ document.addEventListener('click', function(event) {
         updateTabCheckmarks();
         rerenderAllExercises();
 
-        alert('🎉 Week complete! Up next: Upper ' + nextCycle + ' + Lower ' + nextCycle);
+        showStatus('Week done. Next: Upper ' + nextCycle + ' + Lower ' + nextCycle);
     } else if (weekComplete) {
         updateTabCheckmarks();
         rerenderAllExercises();
 
-        alert('🎉 Week Complete! All workouts done. Great job!');
+        showStatus('Week done');
         // Stay on current tab
     } else {
         updateTabCheckmarks();
         rerenderAllExercises();
 
-        alert('✓ Workout completed! Moving to next workout.');
+        showStatus('Workout saved');
     }
 
     // land on the next workout that still needs doing
@@ -1529,7 +1539,7 @@ function renderProgress() {
     const empty = all.length === 0;
     tiles.hidden = filters.hidden = search.hidden = empty;
     if (empty) {
-        box.innerHTML = '<p class="progress-empty">Nothing to chart yet. Tap Complete workout at the end of a session and its weights show up here.</p>';
+        box.innerHTML = '<p class="progress-empty">No lifts yet. Finish a workout to see them here.</p>';
         document.getElementById('pgDetail').innerHTML = '';
         document.body.classList.remove('pg-open');
         return;
@@ -1538,8 +1548,8 @@ function renderProgress() {
     const count = function (status) { return all.filter(function (l) { return l.status === status; }).length; };
     const since = all.reduce(function (min, l) { return l.points[0].day < min ? l.points[0].day : min; }, all[0].points[0].day);
     tiles.innerHTML =
-        '<div class="stat-tile"><div class="l">Going up</div><div class="v up">' + count('up') + '</div><div class="s">of ' + all.length + ' lifts</div></div>' +
-        '<div class="stat-tile"><div class="l">Holding</div><div class="v">' + count('holding') + '</div><div class="s">same weight</div></div>' +
+        '<div class="stat-tile"><div class="l">Going up</div><div class="v up">' + count('up') + '</div><div class="s">of ' + all.length + '</div></div>' +
+        '<div class="stat-tile"><div class="l">Holding</div><div class="v">' + count('holding') + '</div><div class="s">same</div></div>' +
         '<div class="stat-tile"><div class="l">Slipping</div><div class="v' + (count('slipping') ? ' down' : '') + '">' + count('slipping') + '</div><div class="s">below best</div></div>';
 
     const groups = ['upper', 'lower', 'core', 'other'].filter(function (g) { return all.some(function (l) { return l.group === g; }); });
@@ -1558,10 +1568,10 @@ function renderProgress() {
     const by = function (test, sort) { return shown.filter(test).sort(sort || function () { return 0; }); };
     const gain = function (a, b) { return b.change - a.change; };
     const html =
-        progressGroup('Time to add weight', by(function (l) { return l.bump; }), '3+ sessions, every set hit') +
+        progressGroup('Time to add weight', by(function (l) { return l.bump; }), '3+ sessions at target') +
         progressGroup('Going up', by(function (l) { return l.status === 'up' && !l.bump; }, gain), 'now · since ' + progressDay(since)) +
         progressGroup('Holding', by(function (l) { return (l.status === 'holding' || l.status === 'new') && !l.bump; })) +
-        progressGroup('Slipping', by(function (l) { return l.status === 'slipping' && !l.bump; }), 'below your best');
+        progressGroup('Slipping', by(function (l) { return l.status === 'slipping' && !l.bump; }), 'below best');
     box.innerHTML = html || '<p class="progress-empty">No lifts match.</p>';
 
     // wide screens always show a chart beside the list
@@ -1591,15 +1601,15 @@ function renderProgressDetail(all) {
     const d = progressDelta(l);
 
     let note = '';
-    if (l.bump) note = 'Same weight for ' + l.held + ' sessions and every set hit the target. Time to add weight.';
-    else if (l.status === 'slipping') note = 'Your best was ' + progressNum(l.best) + ' on ' + progressDay(l.bestDay, true) + '.';
+    if (l.bump) note = l.held + ' sessions at this weight, every set hit. Add weight.';
+    else if (l.status === 'slipping') note = 'Best was ' + progressNum(l.best) + ' on ' + progressDay(l.bestDay, true) + '.';
     else if (l.repsShort > 0) {
         // the goal is the target on every set: rebuild it from what was done plus what is missing
         const done = Lifts.repsList(l.lastReps);
         const target = Math.round((l.repsShort + done.reduce(function (a, b) { return a + b; }, 0)) / done.length);
-        note = 'Reps at ' + progressNum(l.last) + ' were ' + l.lastReps + '. Hit ' + done.map(function () { return target; }).join('-') + ' and it is time to add weight.';
+        note = 'Got ' + l.lastReps + ' at ' + progressNum(l.last) + '. Hit ' + done.map(function () { return target; }).join('-') + ' to add weight.';
     }
-    else if (l.repsShort === 0 && l.held < 3 && l.points.length > 1) note = 'Every set hit the target at ' + progressNum(l.last) + '. ' + (3 - l.held) + ' more like that and it is time to add weight.';
+    else if (l.repsShort === 0 && l.held < 3 && l.points.length > 1) note = 'Every set hit at ' + progressNum(l.last) + '. ' + (3 - l.held) + ' more to add weight.';
 
     const sessions = l.points.slice().reverse().map(function (pt, i, arr) {
         const prev = arr[i + 1];
@@ -1619,13 +1629,13 @@ function renderProgressDetail(all) {
         '<div class="stat-tiles three">' +
         '<div class="stat-tile"><div class="l">Now</div><div class="v">' + progressNum(l.last) + '</div><div class="s">' + progressText(l.lastReps ? '× ' + l.lastReps : progressDay(l.lastDay)) + '</div></div>' +
         '<div class="stat-tile"><div class="l">Best</div><div class="v">' + progressNum(l.best) + '</div><div class="s">' + progressDay(l.bestDay) + '</div></div>' +
-        '<div class="stat-tile"><div class="l">Since ' + progressDay(l.points[0].day) + '</div><div class="v ' + (l.change > 0 ? 'up' : l.change < 0 ? 'down' : '') + '">' + (l.change > 0 ? '+' : l.change < 0 ? '−' : '') + progressNum(Math.abs(l.change)) + '</div><div class="s">' + (l.change ? (pct > 0 ? '+' : '') + pct + '%' : d.text) + '</div></div>' +
+        '<div class="stat-tile"><div class="l">Since</div><div class="v ' + (l.change > 0 ? 'up' : l.change < 0 ? 'down' : '') + '">' + (l.change > 0 ? '+' : l.change < 0 ? '−' : '') + progressNum(Math.abs(l.change)) + '</div><div class="s">' + (l.change ? (pct > 0 ? '+' : '') + pct + '% · ' : '') + progressDay(l.points[0].day) + '</div></div>' +
         '</div>' +
         '<div class="pg-chart" role="img" aria-label="' + progressText(l.name) + ' weight over time, from ' + progressNum(pts[0].weight) + ' to ' + progressNum(pts[pts.length - 1].weight) + '">' +
         '<div class="pg-plot">' + chart.svg + dots + '<span class="hi">' + progressNum(chart.hi) + '</span>' + (chart.hi !== chart.lo ? '<span class="lo">' + progressNum(chart.lo) + '</span>' : '') + '</div>' +
         '<div class="pg-axis"><span>' + progressDay(pts[0].day, true) + '</span><span>' + (pts.length > 1 ? progressDay(pts[pts.length - 1].day, true) : '') + '</span></div></div>' +
         (note ? '<p class="pg-note' + (l.bump ? ' go' : '') + '">' + progressText(note) + '</p>' : '') +
-        '<label class="f-label pg-label">Sessions<span>weight · reps · change</span></label>' +
+        '<label class="f-label pg-label">Sessions</label>' +
         '<ul class="progress-sessions progress-list">' + sessions + '</ul>';
 }
 
@@ -1675,7 +1685,7 @@ function renderSession() {
     const box = document.getElementById('hsSession');
     const todays = real.filter(function (h) { return localDayOf(h.date) === selectedHistoryDay; });
     if (!real.length) {
-        box.innerHTML = '<p class="progress-empty hs-empty">No finished workouts yet. Tap Complete workout at the end of a session and it shows up here.</p>';
+        box.innerHTML = '<p class="progress-empty hs-empty">No workouts yet.</p>';
     } else if (!todays.length) {
         box.innerHTML = '<p class="progress-empty hs-empty">No workout on ' + progressDay(selectedHistoryDay, true) + '.</p>';
     } else {
@@ -1695,7 +1705,7 @@ function renderSession() {
             return '<div class="progress-list hs-card"><div class="hs-head"><i class="dot ' + sessionKind(h.workout) + '"></i><div><b>' + progressText(dayNames[h.workout] || 'Workout') + '</b>' +
                 '<small>' + new Date(h.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) +
                 (rows ? ' · ' + h.exercises.length + (h.exercises.length === 1 ? ' lift' : ' lifts') : '') + '</small></div></div>' +
-                (rows || '<p class="progress-empty">Weights were not saved for this one. Sessions finished from Nov 12 on keep them.</p>') + '</div>';
+                (rows || '<p class="progress-empty">No weights saved for this session.</p>') + '</div>';
         }).join('');
     }
 
@@ -1703,7 +1713,7 @@ function renderSession() {
         const day = localDayOf(h.date);
         return '<button type="button" class="hs-recent' + (day === selectedHistoryDay ? ' sel' : '') + '" data-day="' + day + '"><i class="dot ' + sessionKind(h.workout) + '"></i>' +
             '<b>' + progressText(dayNames[h.workout] || 'Workout') + '</b><small>' + new Date(h.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</small></button>';
-    }).join('') || '<p class="progress-empty">Nothing yet.</p>';
+    }).join('') || '<p class="progress-empty">None yet.</p>';
 }
 
 function selectHistoryDay(day) {
@@ -1788,9 +1798,9 @@ function updateSplitUI() {
 
     if (appSettings.split === '2day') {
         const c = appSettings.currentCycle;
-        splitNote.textContent = 'This week: Upper ' + c + ' + Lower ' + c + '. Finishing both counts the week and switches to the ' + (c === 'A' ? 'B' : 'A') + ' pair.';
+        splitNote.textContent = 'This week: Upper ' + c + ' + Lower ' + c + '. Switches to ' + (c === 'A' ? 'B' : 'A') + ' when both are done.';
     } else {
-        splitNote.textContent = 'All four workouts each week.';
+        splitNote.textContent = 'All four each week.';
     }
 }
 
@@ -1907,7 +1917,7 @@ importFile.addEventListener('change', function(event) {
                 if (importedData.workoutData && importedData.completionData && importedData.workoutHistory) {
                     // this wipes saved history, including logged weights -
                     // easy to mix up with "Import past weeks", so ask
-                    if (!confirm('Restore this backup?\n\nIt REPLACES all exercises and history on this device, including logged weights. To add old weeks as data points, cancel and use "Import past weeks".')) {
+                    if (!confirm('Replace all exercises and history on this device, including logged weights, with this backup?\n\nTo add old weeks instead, cancel and use Import past weeks.')) {
                         return;
                     }
                     // New format - import everything
@@ -1944,7 +1954,7 @@ importFile.addEventListener('change', function(event) {
                     updateTabCheckmarks();
                     rerenderAllExercises();
 
-                    alert('Data imported successfully with history and streaks!');
+                    alert('Backup restored.');
                 }
                 // Check if it's the old format (just workout data)
                 else if (importedData.upperA && importedData.upperB &&
@@ -1959,12 +1969,12 @@ importFile.addEventListener('change', function(event) {
                     Sync.save('workoutData', JSON.stringify(workoutData));
                     rerenderAllExercises();
 
-                    alert('Data imported successfully!');
+                    alert('Imported.');
                 } else {
-                    alert('Invalid file format. Please select a valid workout data file.');
+                    alert('Not a workout backup.');
                 }
             } catch (error) {
-                alert('Error reading file. Please make sure it\'s a valid JSON file.');
+                alert('Could not read that file.');
             }
         };
 
@@ -2067,7 +2077,7 @@ function openImportReview() {
             input.type = 'text';
             input.inputMode = 'decimal';
             input.className = 'sheet-input';
-            input.placeholder = 'Weight in lb, or leave blank to skip';
+            input.placeholder = 'Weight in lb, blank to skip';
             input.dataset.batch = bi;
             input.dataset.row = b.parsed.rows.indexOf(row);
 
@@ -2078,7 +2088,7 @@ function openImportReview() {
     const weeks = pendingImport.batch.length;
     importReviewSummary.textContent = weeks + (weeks === 1 ? ' week' : ' weeks') + ' read. ' +
         count + (count === 1 ? ' weight needs' : ' weights need') +
-        ' a number. Blank keeps what you typed with no number, so it won\'t chart.';
+        ' a number. Blank stays text and won\'t chart.';
     importReviewModal.classList.add('active');
 }
 
@@ -2093,7 +2103,7 @@ importReviewSave.addEventListener('click', function() {
         if (!ok) bad++;
     });
     if (bad > 0) {
-        alert(bad + (bad === 1 ? ' entry isn\'t' : ' entries aren\'t') + ' a weight. Type a number like 125, or leave it blank.');
+        alert(bad + (bad === 1 ? ' entry isn\'t' : ' entries aren\'t') + ' a weight. Use a number like 125, or leave blank.');
         return;
     }
     inputs.forEach(function(input) {
@@ -2124,7 +2134,7 @@ function commitImport() {
 
     const lifts = entries.reduce(function(n, e) { return n + e.exercises.length; }, 0);
     let msg = 'Added ' + entries.length + (entries.length === 1 ? ' week' : ' weeks') +
-        ' (' + lifts + ' lifts) to history. Streaks and the calendar are unchanged.';
+        ' (' + lifts + ' lifts) to history.';
     if (problems.length) msg += '\n\nSkipped:\n' + problems.join('\n');
     alert(msg);
 }
