@@ -172,11 +172,15 @@ function resetWeekCompletion() {
     updateTabCheckmarks();
 
     // also uncheck every exercise for the new week
-    for (let day in workoutData) {
-        workoutData[day].forEach(function(exercise) {
-            exercise.done = false;
+    // days only: workoutData also holds place and parked. The parked plan
+    // is cleared too, or its old checkmarks come back on the next switch
+    [workoutData, workoutData.parked || {}].forEach(function(plan) {
+        workoutOrder.forEach(function(day) {
+            (plan[day] || []).forEach(function(exercise) {
+                exercise.done = false;
+            });
         });
-    }
+    });
     Sync.save('workoutData', JSON.stringify(workoutData));
     rerenderAllExercises();
 }
@@ -228,7 +232,8 @@ function updateWeekInfo() {
         text = doneCount + ' of 4 done';
     }
 
-    document.getElementById('weekInfo').textContent = 'Week of ' + monthDay + ' · ' + text;
+    const place = Lifts.placeOf(workoutData) === 'home' ? 'Home · ' : '';
+    document.getElementById('weekInfo').textContent = place + 'Week of ' + monthDay + ' · ' + text;
 }
 
 // header streak chip
@@ -459,12 +464,13 @@ function statTile(label, value, note) {
 // The "last time" line at the bottom of a card: last weight and reps from
 // history, a small line of every session, and how it moved. Tapping it opens
 // the lift in Progress. Cached per history so 30 cards share one pass.
-let cardTrendCache = { history: null, size: -1, map: null };
+let cardTrendCache = { history: null, size: -1, place: null, map: null };
 function cardTrendFor(name) {
-    if (cardTrendCache.history !== workoutHistory || cardTrendCache.size !== workoutHistory.length) {
+    const place = Lifts.placeOf(workoutData);
+    if (cardTrendCache.history !== workoutHistory || cardTrendCache.size !== workoutHistory.length || cardTrendCache.place !== place) {
         const map = {};
-        Lifts.progress(workoutHistory).forEach(function (l) { map[l.lift] = l; });
-        cardTrendCache = { history: workoutHistory, size: workoutHistory.length, map: map };
+        Lifts.progress(workoutHistory, place).forEach(function (l) { map[l.lift] = l; });
+        cardTrendCache = { history: workoutHistory, size: workoutHistory.length, place: place, map: map };
     }
     return cardTrendCache.map[Lifts.liftKey(name)] || null;
 }
@@ -478,7 +484,7 @@ function cardTrend(name) {
     return '<button type="button" class="card-trend" data-lift="' + progressText(l.lift) + '" aria-label="Open ' + progressText(l.name) + ' in Progress">' +
         '<span class="t-l">' + when + '</span><span class="t-v">' + progressText(last) + '</span>' +
         (l.points.length > 1 ? '<span class="progress-spark ' + d.tone + '">' + progressChart(l.points, 52, 20, false).svg + '</span>' : '') +
-        '<span class="t-d ' + d.tone + '">' + (l.bump ? 'add weight' : d.text) + '</span></button>';
+        '<span class="t-d ' + d.tone + '">' + d.text + '</span></button>';
 }
 
 function createExerciseCard(day, exercise, index, isUpNext, pairedDay) {
@@ -549,7 +555,7 @@ function createExerciseCard(day, exercise, index, isUpNext, pairedDay) {
 // render all exercises from workoutData
 function renderAllExercises() {
     //loop through each workout day
-    for (let day in workoutData) {
+    for (const day of workoutOrder) {
         const exercises = workoutData[day];
 
         //get section for this day
@@ -661,12 +667,11 @@ function renderTrainSide() {
     const total = Object.keys(slots).length;
     const done = Object.keys(slots).filter(function (k) { return slots[k]; }).length;
 
-    let up = 0, hold = 0, bump = 0, slip = 0;
+    let up = 0, hold = 0, slip = 0;
     list.forEach(function (e) {
         const l = cardTrendFor(e.name);
         if (!l) return;
-        if (l.bump) bump++;
-        else if (l.status === 'up') up++;
+        if (l.status === 'up') up++;
         else if (l.status === 'slipping') slip++;
         else hold++;
     });
@@ -675,7 +680,6 @@ function renderTrainSide() {
     };
     document.getElementById('sideStats').innerHTML =
         row('Checked off', done + ' of ' + total) +
-        (bump ? row('Time to add weight', bump + (bump === 1 ? ' lift' : ' lifts'), 'up') : '') +
         row('Going up', up + (up === 1 ? ' lift' : ' lifts'), up ? 'up' : '') +
         row('Holding', hold + (hold === 1 ? ' lift' : ' lifts')) +
         (slip ? row('Slipping', slip + (slip === 1 ? ' lift' : ' lifts'), 'down') : '');
@@ -1223,6 +1227,7 @@ function addToHistory(workoutDay) {
     const historyEntry = {
         date: new Date().toISOString(),
         workout: workoutDay,
+        place: Lifts.placeOf(workoutData),
         exercises: Lifts.snapshotDay(workoutData[workoutDay], workoutDay)
     };
     workoutHistory.unshift(historyEntry); // Add to beginning of array
@@ -1526,7 +1531,7 @@ function progressGroup(title, list, note) {
 }
 
 function progressLifts() {
-    return Lifts.progress(workoutHistory);
+    return Lifts.progress(workoutHistory, Lifts.placeOf(workoutData));
 }
 
 function renderProgress() {
@@ -1568,10 +1573,9 @@ function renderProgress() {
     const by = function (test, sort) { return shown.filter(test).sort(sort || function () { return 0; }); };
     const gain = function (a, b) { return b.change - a.change; };
     const html =
-        progressGroup('Time to add weight', by(function (l) { return l.bump; }), '3+ sessions at target') +
-        progressGroup('Going up', by(function (l) { return l.status === 'up' && !l.bump; }, gain), 'now · since ' + progressDay(since)) +
-        progressGroup('Holding', by(function (l) { return (l.status === 'holding' || l.status === 'new') && !l.bump; })) +
-        progressGroup('Slipping', by(function (l) { return l.status === 'slipping' && !l.bump; }), 'below best');
+        progressGroup('Going up', by(function (l) { return l.status === 'up'; }, gain), 'now · since ' + progressDay(since)) +
+        progressGroup('Holding', by(function (l) { return l.status === 'holding' || l.status === 'new'; })) +
+        progressGroup('Slipping', by(function (l) { return l.status === 'slipping'; }), 'below best');
     box.innerHTML = html || '<p class="progress-empty">No lifts match.</p>';
 
     // wide screens always show a chart beside the list
@@ -1600,16 +1604,7 @@ function renderProgressDetail(all) {
     const pct = l.first ? Math.round(l.change / l.first * 100) : 0;
     const d = progressDelta(l);
 
-    let note = '';
-    if (l.bump) note = l.held + ' sessions at this weight, every set hit. Add weight.';
-    else if (l.status === 'slipping') note = 'Best was ' + progressNum(l.best) + ' on ' + progressDay(l.bestDay, true) + '.';
-    else if (l.repsShort > 0) {
-        // the goal is the target on every set: rebuild it from what was done plus what is missing
-        const done = Lifts.repsList(l.lastReps);
-        const target = Math.round((l.repsShort + done.reduce(function (a, b) { return a + b; }, 0)) / done.length);
-        note = 'Got ' + l.lastReps + ' at ' + progressNum(l.last) + '. Hit ' + done.map(function () { return target; }).join('-') + ' to add weight.';
-    }
-    else if (l.repsShort === 0 && l.held < 3 && l.points.length > 1) note = 'Every set hit at ' + progressNum(l.last) + '. ' + (3 - l.held) + ' more to add weight.';
+    const note = l.status === 'slipping' ? 'Best was ' + progressNum(l.best) + ' on ' + progressDay(l.bestDay, true) + '.' : '';
 
     const sessions = l.points.slice().reverse().map(function (pt, i, arr) {
         const prev = arr[i + 1];
@@ -1634,7 +1629,7 @@ function renderProgressDetail(all) {
         '<div class="pg-chart" role="img" aria-label="' + progressText(l.name) + ' weight over time, from ' + progressNum(pts[0].weight) + ' to ' + progressNum(pts[pts.length - 1].weight) + '">' +
         '<div class="pg-plot">' + chart.svg + dots + '<span class="hi">' + progressNum(chart.hi) + '</span>' + (chart.hi !== chart.lo ? '<span class="lo">' + progressNum(chart.lo) + '</span>' : '') + '</div>' +
         '<div class="pg-axis"><span>' + progressDay(pts[0].day, true) + '</span><span>' + (pts.length > 1 ? progressDay(pts[pts.length - 1].day, true) : '') + '</span></div></div>' +
-        (note ? '<p class="pg-note' + (l.bump ? ' go' : '') + '">' + progressText(note) + '</p>' : '') +
+        (note ? '<p class="pg-note">' + progressText(note) + '</p>' : '') +
         '<label class="f-label pg-label">Sessions</label>' +
         '<ul class="progress-sessions progress-list">' + sessions + '</ul>';
 }
@@ -1681,7 +1676,7 @@ function renderSession() {
     const goal = appSettings.split === '2day' ? 2 : 4;
     document.getElementById('weekCount').textContent = Math.min(goal, doneCount) + ' of ' + goal;
 
-    const lifts = progressLifts();
+    const activeLifts = progressLifts();
     const box = document.getElementById('hsSession');
     const todays = real.filter(function (h) { return localDayOf(h.date) === selectedHistoryDay; });
     if (!real.length) {
@@ -1690,6 +1685,8 @@ function renderSession() {
         box.innerHTML = '<p class="progress-empty hs-empty">No workout on ' + progressDay(selectedHistoryDay, true) + '.</p>';
     } else {
         box.innerHTML = todays.map(function (h) {
+            // compare against the session's own place, not the active one
+            const lifts = Lifts.placeOf(h) === Lifts.placeOf(workoutData) ? activeLifts : Lifts.progress(workoutHistory, Lifts.placeOf(h));
             const rows = (h.exercises || []).map(function (e) {
                 const l = lifts.find(function (x) { return x.lift === (e.lift || Lifts.liftKey(e.name)); });
                 let diff = null;
@@ -1840,8 +1837,35 @@ function setSplit(mode) {
 split4dayBtn.addEventListener('click', function() { setSplit('4day'); });
 split2dayBtn.addEventListener('click', function() { setSplit('2day'); });
 
+const placeSchoolBtn = document.getElementById('placeSchool');
+const placeHomeBtn = document.getElementById('placeHome');
+
+function updatePlaceUI() {
+    const place = Lifts.placeOf(workoutData);
+    [[placeSchoolBtn, 'school'], [placeHomeBtn, 'home']].forEach(function(b) {
+        b[0].classList.toggle('on', place === b[1]);
+        b[0].setAttribute('aria-pressed', place === b[1]);   // screen readers hear which is on
+    });
+}
+
+function setPlace(place) {
+    if (Lifts.placeOf(workoutData) === place) return;
+
+    workoutData = Lifts.switchPlace(workoutData, place);
+    Sync.save('workoutData', JSON.stringify(workoutData));
+
+    updatePlaceUI();
+    rerenderAllExercises();
+    updateTabCheckmarks();
+    renderHistory();   // Progress follows the place
+}
+
+placeSchoolBtn.addEventListener('click', function() { setPlace('school'); });
+placeHomeBtn.addEventListener('click', function() { setPlace('home'); });
+
 showHistoryModal.addEventListener('click', function() {
     updateSplitUI();
+    updatePlaceUI();
     historyModal.classList.add('active');
 });
 
@@ -1951,6 +1975,7 @@ importFile.addEventListener('change', function(event) {
                     Sync.save('workoutHistory', JSON.stringify(workoutHistory));
 
                     // Update UI
+                    updatePlaceUI();
                     updateTabCheckmarks();
                     rerenderAllExercises();
 
@@ -1961,12 +1986,17 @@ importFile.addEventListener('change', function(event) {
                     importedData.lowerA && importedData.lowerB) {
 
                     // Old format - import just workout data
-                    workoutData = importedData;
+                    // the file holds only days and predates places, so it is
+                    // the school plan: switch there first, keep the parked plan
+                    const base = Lifts.switchPlace(workoutData, 'school');
+                    workoutData = Object.assign({}, importedData, { place: base.place, parked: base.parked });
 
                     // this format predates "Sync with" entirely - always legacy
                     migrateImportedDataIfLegacy(workoutData);
 
                     Sync.save('workoutData', JSON.stringify(workoutData));
+                    updatePlaceUI();
+                    updateTabCheckmarks();
                     rerenderAllExercises();
 
                     alert('Imported.');

@@ -112,11 +112,6 @@ assert.deepStrictEqual(L.progress([]), []);
 assert.deepStrictEqual(L.progress(null), []);
 
 // reps, groups, status and the "time to add weight" rule
-assert.deepStrictEqual(L.repsList('8-8-7'), [8, 8, 7]);
-assert.strictEqual(L.repsShort('8-8-7', '8'), 1);
-assert.strictEqual(L.repsShort('8', '8'), 0);
-assert.strictEqual(L.repsShort('5-5-4', '5-5-4'), 1, 'the pattern itself is the target');
-assert.strictEqual(L.repsShort('', '8'), null);
 assert.strictEqual(L.groupOf('Cable Rope Crunches', 'upperA'), 'core');
 assert.strictEqual(L.groupOf('Leg Press', 'lowerB'), 'lower');
 assert.strictEqual(L.groupOf('Mystery', ''), 'other');
@@ -124,8 +119,75 @@ assert.strictEqual(inc.status, 'slipping', '60 after a 62.5 best');
 assert.strictEqual(prog[1].status, 'new');
 const flat = d => ({ date: at(2026, 11, d), workout: 'upperA', exercises: [{ name: 'Row', lift: 'row', day: 'upperA', weight: 100, weightRaw: '100', reps: d === 15 ? '8-8-8' : '8-8-7', maxReps: '8' }] });
 let row = L.progress([flat(1), flat(8), flat(15)])[0];
-assert.deepStrictEqual([row.status, row.held, row.repsShort, row.bump, row.group], ['holding', 3, 0, true, 'upper']);
-row = L.progress([flat(1), flat(8)])[0];
-assert.deepStrictEqual([row.held, row.repsShort, row.bump], [2, 1, false]);
+assert.deepStrictEqual([row.status, row.group, row.lastReps], ['holding', 'upper', '8-8-8']);
+assert.ok(!('bump' in row), 'no add-weight hint');
+
+// places: School and Home plans
+const DAYS4 = ['upperA', 'upperB', 'lowerA', 'lowerB'];
+const planOf = d => Object.fromEntries(DAYS4.map(k => [k, d[k]]));
+const school = { upperA: [{ name: 'Bench', sets: '3', done: true }], upperB: [{ name: 'Row', sets: '4' }], lowerA: [], lowerB: [{ name: 'Squat', sets: '5' }], extra: 'keep' };
+const schoolCopy = JSON.parse(JSON.stringify(school));
+const home1 = L.switchPlace(school, 'home');
+assert.deepStrictEqual(school, schoolCopy, 'input not mutated');
+assert.strictEqual(home1.place, 'home');
+assert.strictEqual(home1.extra, 'keep', 'other keys kept');
+assert.deepStrictEqual(planOf(home1.parked), planOf(school));
+assert.deepStrictEqual(DAYS4.map(d => home1[d].length), [11, 11, 9, 9]);
+assert.deepStrictEqual(DAYS4.map(d => home1[d].reduce((s, e) => s + Number(e.sets), 0)), [31, 31, 26, 26]);
+assert.strictEqual(home1.upperA[0].currentReps, '12');
+assert.strictEqual(home1.lowerA[2].currentWeight, '250 or 220');
+assert.strictEqual(home1.lowerB[7].startingSide, 'Left');
+assert.deepStrictEqual(home1.upperB[9], home1.upperA[9], 'Upper B wrist curls same as Upper A');
+assert.notStrictEqual(home1.upperB[9], home1.upperA[9], 'but separate objects');
+assert.ok(JSON.stringify(L.HOME_PLAN).search(/[\u2013\u2014]/) === -1, 'no en or em dashes');
+const homePlanCopy = JSON.stringify(L.HOME_PLAN);
+home1.upperA[0].currentWeight = '110';
+home1.lowerB.push({ name: 'New', sets: '1' });
+assert.strictEqual(JSON.stringify(L.HOME_PLAN), homePlanCopy, 'HOME_PLAN untouched by edits to a copy');
+const back = L.switchPlace(home1, 'school');
+assert.strictEqual(back.place, 'school');
+assert.deepStrictEqual(planOf(back), planOf(school), 'school -> home -> school gives the school plan back');
+assert.strictEqual(back.extra, 'keep');
+const home2 = L.switchPlace(back, 'home');
+assert.strictEqual(home2.upperA[0].currentWeight, '110', 'home edit survives a round trip');
+assert.strictEqual(home2.lowerB.length, 10);
+assert.strictEqual(L.switchPlace(home2, 'home'), home2, 'switching to the active place is a no-op');
+assert.strictEqual(L.switchPlace(school, 'school'), school, 'missing place is school');
+assert.strictEqual(L.switchPlace(school, 'gym'), school, 'unknown place ignored');
+// edits on the new object never reach the old one
+home2.upperB.length = 0;
+assert.strictEqual(back.parked.upperB.length, 11);
+// defensive: missing days, nothing parked when switching to school
+const odd = L.switchPlace({ place: 'home', upperA: [{ name: 'X' }] }, 'school');
+assert.deepStrictEqual(planOf(odd), { upperA: [], upperB: [], lowerA: [], lowerB: [] });
+assert.deepStrictEqual(planOf(odd.parked), { upperA: [{ name: 'X' }], upperB: [], lowerA: [], lowerB: [] });
+// an emptied home plan stays empty, it does not reload HOME_PLAN
+const emptied = L.switchPlace(L.switchPlace({ place: 'home', upperA: [], upperB: [], lowerA: [], lowerB: [] }, 'school'), 'home');
+assert.deepStrictEqual(DAYS4.map(d => emptied[d].length), [0, 0, 0, 0]);
+
+// progress by place: untagged and imported count as school
+const lift = (d, wt, extra) => Object.assign({ date: at(2026, 12, d), workout: 'upperA', exercises: [{ name: 'Row', lift: 'row', weight: wt, weightRaw: String(wt), reps: '8' }] }, extra);
+const mixed = [lift(1, 100), lift(2, 110, { place: 'school' }), lift(3, 50, { place: 'home' }), lift(4, 90, { imported: true, workout: null })];
+assert.deepStrictEqual(L.progress(mixed, 'home')[0].points.map(x => x.weight), [50]);
+assert.deepStrictEqual(L.progress(mixed, 'school')[0].points.map(x => x.weight), [100, 110, 90]);
+assert.deepStrictEqual(L.progress(mixed)[0].points.map(x => x.weight), [100, 110, 50, 90]);
+assert.deepStrictEqual(L.progress(mixed, undefined), L.progress(mixed));
+assert.deepStrictEqual(L.progress(hist), prog, 'no place: same as before');
+assert.strictEqual(L.placeOf({}), 'school');
+assert.strictEqual(L.placeOf({ place: 'home' }), 'home');
+
+// only the lifts identical on A and B come linked
+const linked = d => L.HOME_PLAN[d].filter(e => e.syncGroup).map(e => e.name + '|' + e.syncGroup).sort();
+assert.deepStrictEqual(linked('upperA'), linked('upperB'));
+assert.deepStrictEqual(linked('lowerA'), linked('lowerB'));
+assert.deepStrictEqual([linked('upperA').length, linked('lowerA').length], [3, 8]);
+// linked rows are identical on both days, so the first edit changes nothing unexpected
+for (const [a, b] of [['upperA', 'upperB'], ['lowerA', 'lowerB']]) {
+  for (const e of L.HOME_PLAN[a].filter(x => x.syncGroup)) assert.deepStrictEqual(L.HOME_PLAN[b].find(x => x.syncGroup === e.syncGroup), e);
+}
+// an export made at home imports as home; older exports as school
+const homeExport = L.readExport('workout-data-2026-12-20.json', { workoutData: L.switchPlace({ upperA: [] }, 'home') });
+assert.strictEqual(L.importEntry('f', homeExport).place, 'home');
+assert.strictEqual(L.importEntry('f', { date: '2026-12-20', rows: [] }).place, 'school');
 
 console.log('all lifts tests passed');

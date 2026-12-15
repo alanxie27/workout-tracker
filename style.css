@@ -1265,7 +1265,6 @@ body:not([data-view="train"]) #showAddModal { display: none; }
     font-size: 13px;
     line-height: 1.45;
 }
-.pg-note.go { background: color-mix(in srgb, var(--moss) 14%, transparent); border-color: color-mix(in srgb, var(--moss) 40%, transparent); }
 
 .pg-detail .progress-sessions { margin-top: 0; border-top: 0; padding: 0 14px; }
 .pg-detail .progress-sessions li { grid-template-columns: 1fr auto auto 52px; }

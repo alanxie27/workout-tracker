@@ -1,71 +1,71 @@
-# Phase 2 plan: Workout history + import + deploy docs + mobile pass
+# Plan: School / Home places
 
-Risk: **High** (saved workout data). Review: code-reviewer-deep after tasks 1-2.
-Lead: Opus. Task 1 and 2 core logic: opus-worker. Tasks 3-4: sonnet-worker.
+Two exercise plans (School, Home) behind one toggle in Settings. The week, the A/B cycle and the streak are shared. Progress charts and the hub's Me card show only the active place's sessions.
 
-## What the code does today (read from workout-tracker, script.js / sync.js)
+## Decisions (settled with Alan, Dec 14 2026)
 
-- Finish handler (`.btn-complete-workout`, script.js ~1012) calls `addToHistory(workoutDay)`, which only unshifts `{date, workout}`. Then it sets `exercise.done = false` on that day. Weights/reps are never snapshotted.
-- `currentWeight`, `currentReps`, `actualReps` are free-text strings.
-- **currentReps** = the max/target reps you're working at ("Reps" tile). **actualReps** = optional "Reps this time, only if below max" note (e.g. `7-6-6`), shown faded as "got ...".
-- actualReps is cleared only when you edit currentReps without touching the note (script.js ~939). It is **not** cleared on workout completion, so it can go stale across weeks.
-- Synced exercises (`syncGroup`) copy weight/reps/note between paired days (A/B), so the same lift appears twice in an export.
-- `workoutHistory` is read by streak/week/month/calendar code (~1114-1250) and is a PRECIOUS blob in sync.js. Supabase `state.key` has a CHECK constraint on the five known keys, so adding a new sync key means a SQL migration. This plan avoids that.
-- Existing Import replaces workoutData/completionData/workoutHistory wholesale. It cannot be used for weekly imports.
+- Toggle lives in Settings under "Weekly split". Header line shows the place: "Home · Week of Dec 14 · 0 of 2 done".
+- One shared week: a school workout finished this week counts toward "N of 2 done" at home. `completionData`, `appSettings.currentCycle` and `splitHistory` are not touched by a switch.
+- Charts are split by place (option a). Sessions with no `place` (everything saved before this, and imported past weeks) count as School.
+- Hub Me card shows the place of the most recent real session.
+- Home plan loads from the pasted "Home Workout Plan, Winter Break 2026", recorded reps as written.
 
-## Answer to the open question: reps
+## How it is stored
 
-What you actually did = `actualReps` if non-empty, else `currentReps`. Caveat: a stale actualReps note will be read as this session's result. Decision needed (below).
+Everything stays inside the existing synced `workoutData` key, so there is no Supabase migration and a switch is one write (it cannot half-land in sync).
 
-## Task 1: save weights and reps per finished workout (opus-worker)
+```
+workoutData = {
+  upperA: [...], upperB: [...], lowerA: [...], lowerB: [...],   // the active plan, as today
+  place: 'home',                                                 // missing = 'school'
+  parked: { upperA: [...], upperB: [...], lowerA: [...], lowerB: [...] }   // the other place's plan
+}
+```
 
-- New shared helper `parseWeight(str)` (rules below), used by live saves and import so charts are consistent.
-- `addToHistory` snapshots the finished day's exercises into the entry, backward compatible:
-  `{ date, workout, exercises: [{ name, canon, weightRaw, weight, repsRaw, repsDone, done }] }`
-  - `repsDone` = actualReps if non-empty else currentReps. Raw strings are always kept, parsed number is added alongside, nothing is lost if parsing fails.
-  - Only exercises with `done === true` are snapshotted. For alt groups that means the one you did. If none are marked done, snapshot all of the day's exercises.
-  - Snapshot is taken **before** the existing `done = false` reset.
-- Old entries without `exercises` keep working. No change to sync keys or SQL.
+Each finished session in `workoutHistory` gets `place: 'school' | 'home'`.
 
-## Task 2: import past weekly exports (opus-worker)
+## Phase 1: data (Risk: High, saved data and sync)
 
-- New "Import past weeks" control in the history sheet, separate from the existing Import (which stays as is). Accepts multiple `workout-data-YYYY-MM-DD.json` files.
-- Date for each file: the filename date (fallback: newest `workoutHistory` date in the file, else ask).
-- Per file: read `workoutData.{upperA,upperB,lowerA,lowerB}[]`, one data point per canonical exercise (synced duplicates collapse; if the duplicate values conflict they go to review).
-- Stored as entries in `workoutHistory` with `{ date, imported: true, workout: null, exercises: [...] }`. Add one helper `realWorkouts()` (filters `imported`) and use it at the streak / this-week / month / calendar sites so imports never count as sessions.
-- Idempotent: key = date + canonical name, so re-importing a file does not duplicate.
-- Merge, never replace. Existing history is untouched.
+Review: `code-reviewer-deep`, plus `tester` for the switch round trip.
 
-### Weight parsing (decided rules)
-- Plain number: as is.
-- Plates summed for one side, never doubled, bar and machine ignored: `2x 45 1x 35 per side` = 125. Spacing, lb/lbs and word order ignored.
-- Slash = drop set, take first number: `100/90` = 100.
-- Anything else (`2x45 + 1x10/25 per side`, `50 or above 42.5`) goes to the review list.
+### Task 1.1: switch logic and home plan (opus-worker: a wrong swap overwrites the school plan)
 
-### Name merging
-- `Incline Dumbbell Press` and `Dumbbell Incline Bench Press` are one lift (explicit alias map).
-- `Other ...` exercises stay separate.
+- Files: `lifts.js`, `tests/lifts.test.js`
+- `Lifts.HOME_PLAN`: the four home days, 40 exercises, using the exercise fields from `script.js` (`name`, `sets`, `reps`, `rest`, `currentWeight`, `actualReps`, `targetMuscle`, `machinePosition`, `tips`, `increaseWeightBy`, and the defaults for the rest).
+- `Lifts.switchPlace(data, place)`: returns new data with the active four days and `parked` swapped and `place` set. First switch to Home with nothing parked uses a copy of `HOME_PLAN`. Switching to the place already active returns the data unchanged. Never mutates its input.
+- `Lifts.progress(history, place)`: keeps only entries whose place (missing = school) matches. Without `place` it behaves as today.
+- Verify: `node tests/lifts.test.js`. New tests: School to Home to School gives back the identical school plan; Home edits survive a round trip; `HOME_PLAN` set totals are 31, 31, 26, 26; `progress` leaves out the other place's entries and treats untagged entries as School.
 
-### Review list
-- After parsing, one modal lists every unparseable row (file date, exercise, raw text) with an input to fix. Nothing is saved until the list is resolved or the row is skipped. One pass, then save.
+### Task 1.2: wire it into the app (sonnet-worker)
 
-## Task 3: Deploy section in each repo's CLAUDE.md (sonnet-worker)
+- Files: `script.js`
+- `addToHistory()` writes `place` on the entry.
+- Every `Lifts.progress(workoutHistory)` call passes the active place (the card "Last" line cache in `cardTrendFor` must also reset when the place changes).
+- `migrateImportedDataIfLegacy` (`Object.keys(data)` loop at line 401) and any other loop over `workoutData` keys skip `place` and `parked`.
+- After a switch, run `linkNameMatchedSyncPairs` once on a freshly loaded home plan so same-name A/B exercises are linked.
+- Export already writes the whole `workoutData`, so the parked plan is in every backup. Import of an older backup (no `place`) loads as School.
+- Verify: `node tests/lifts.test.js`, then in the browser: finish a home workout, check the history entry has `place: 'home'`, the streak chip and week count still read correctly, and an export contains both plans.
 
-Per repo: live URL, how it deploys, and that the hub loads it with `?embed=1`. Needs each of the six repos attached to the session. Workout repo has no CLAUDE.md yet; create it.
+## Phase 2: UI (Risk: Low)
 
-## Task 4: mobile pass at 390 px, all six apps (sonnet-worker)
+### Task 2.1: toggle and header (sonnet-worker)
 
-Built-in browser at 390 px wide, per app: horizontal overflow, tap targets, embed mode inside the hub frame. Fix CSS only. Log anything non-CSS instead of fixing.
+- Files: `index.html`, `script.js`, `style.css`
+- Settings: a "Place" field with School / Home buttons, same markup and classes as the split control (`seg-btn`). No note text under it.
+- Clicking calls `Lifts.switchPlace`, saves with `Sync.save('workoutData', ...)`, re-renders Train and Progress.
+- `updateWeekInfo()` puts the place in front of the week line.
+- Verify: flip both ways at phone width and at 960px and up (day rail and "This session" panel show the right plan). Run `web-design-guidelines` on the change.
 
-## Order and checks
+## Phase 3: hub (Risk: Medium, separate repo `../life-os`)
 
-1. Task 1, then test: finish a workout, confirm the entry has `exercises`, streaks unchanged.
-2. Task 2 with the 4-5 real exports. Check the review list on the known odd strings, and that streaks/calendar are identical before and after import.
-3. code-reviewer-deep on tasks 1-2 diff.
-4. Tasks 3 and 4.
+Review: `code-reviewer`.
 
-## Decisions (confirmed by Alan)
+### Task 3.1: Me card follows the active place (sonnet-worker)
 
-1. **Do not clear `actualReps` on completion.** Existing behavior stays: editing `currentReps` already wipes the "got ..." note. Snapshot records `actualReps` if non-empty, else `currentReps`.
-2. **Imports live inside `workoutHistory`**, flagged `imported`. No SQL change.
-3. **Snapshot only exercises marked done** (fallback to the whole day if none are checked).
+- Files: `../life-os/src/lib/lifts.ts`, `../life-os/src/lib/lifts.test.ts`
+- `latestLifts` reads the place of the newest non-imported entry (missing = school) and keeps only that place's entries. `liftsThisWeek` is unchanged (shared week).
+- Verify: the hub's existing test run, with a new case for mixed-place history.
+
+## Docs
+
+Update the project `CLAUDE.md` (Data and Progress bullets) when Phase 2 lands.
