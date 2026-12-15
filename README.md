@@ -17,7 +17,7 @@ A progressive web application for tracking Upper/Lower body split workouts. Buil
 
 ### Weekly Splits
 - **4-day** - All four workouts each week; completing one also completes everything before it in the rotation
-- **2-day** - One upper + one lower per week; finishing the pair counts the week and flips to the other A/B pair (completion-based, not calendar-based); off-cycle tabs dim but stay tappable
+- **2-day** - One upper + one lower per week; finishing the pair counts the week and flips to the other A/B pair (completion-based, not calendar-based); off-cycle tabs dim but stay tappable; pick the A or B pair by hand in Settings
 - Toggle lives in the history sheet; every past week's streak is judged by the split that was in effect *that* week (`splitHistory` log), so switching modes never rewrites history
 
 ### Tracking & History

@@ -1135,10 +1135,19 @@ editSheet.addEventListener('click', function(event) {
 // ============================================================
 
 document.addEventListener('click', function(event) {
-    const btn = event.target.closest('.btn-complete-workout');
+    // [data-day]: the side panel's Complete has none, it only presses the real one
+    const btn = event.target.closest('.btn-complete-workout[data-day]');
     if (!btn) return;
 
     const workoutDay = btn.dataset.day;
+
+    // a pair finished earlier this week starts over, or its old marks would
+    // flip the cycle after only one workout
+    const pair = activePairDays();
+    if (appSettings.split === '2day' && pair.every(day => completionData[day])) {
+        pair.forEach(day => { completionData[day] = null; });
+    }
+
     const currentDate = new Date().toISOString();
 
     if (appSettings.split === '2day') {
@@ -1793,13 +1802,26 @@ function updateSplitUI() {
     split4dayBtn.classList.toggle('on', appSettings.split === '4day');
     split2dayBtn.classList.toggle('on', appSettings.split === '2day');
 
-    if (appSettings.split === '2day') {
-        const c = appSettings.currentCycle;
-        splitNote.textContent = 'This week: Upper ' + c + ' + Lower ' + c + '. Switches to ' + (c === 'A' ? 'B' : 'A') + ' when both are done.';
-    } else {
-        splitNote.textContent = 'All four each week.';
-    }
+    const twoDay = appSettings.split === '2day';
+    splitNote.textContent = twoDay ? '' : 'All four each week.';
+    document.getElementById('cycleField').hidden = !twoDay;
+    ['A', 'B'].forEach(function(c) {
+        const btn = document.getElementById('cycle' + c);
+        btn.classList.toggle('on', appSettings.currentCycle === c);
+        btn.setAttribute('aria-pressed', appSettings.currentCycle === c);
+    });
 }
+
+function setCycle(cycle) {
+    if (appSettings.currentCycle === cycle) return;
+    appSettings.currentCycle = cycle;
+    saveSettings();
+    updateSplitUI();
+    updateTabCheckmarks();
+    document.getElementById('tab-' + getNextIncompleteWorkout()).click();
+}
+document.getElementById('cycleA').addEventListener('click', function() { setCycle('A'); });
+document.getElementById('cycleB').addEventListener('click', function() { setCycle('B'); });
 
 function setSplit(mode) {
     if (appSettings.split === mode) return;
@@ -1807,13 +1829,11 @@ function setSplit(mode) {
     appSettings.split = mode;
 
     if (mode === '2day') {
-        // pick up wherever completion left off: if the A pair is already
-        // done this week, this week's pair is B
+        // keep the pair you were on, so a trip to 4-day and back changes
+        // nothing; only if the A pair is already done this week is it B
         if (completionData.upperA && completionData.lowerA &&
             (!completionData.upperB || !completionData.lowerB)) {
             appSettings.currentCycle = 'B';
-        } else {
-            appSettings.currentCycle = 'A';
         }
     }
 
