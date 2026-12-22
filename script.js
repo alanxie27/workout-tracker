@@ -1222,6 +1222,7 @@ function loadWorkoutHistory() {
     const saved = localStorage.getItem('workoutHistory');
     if (saved) {
         workoutHistory = JSON.parse(saved);
+        if (Lifts.fixPerSideWeights(workoutHistory)) saveWorkoutHistory();
     }
 }
 
@@ -1968,6 +1969,7 @@ importFile.addEventListener('change', function(event) {
                     workoutData = importedData.workoutData;
                     completionData = importedData.completionData;
                     workoutHistory = importedData.workoutHistory;
+                    Lifts.fixPerSideWeights(workoutHistory);
 
                     // legacy backups (pre-"Sync with") get same-name pairs
                     // auto-linked, same as the first-load migration does

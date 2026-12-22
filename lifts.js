@@ -16,8 +16,9 @@
     // Returns a number, or null when the text needs a human to read it.
     //   "125"                     -> 125
     //   "100/90"                  -> 100   (drop set: first number)
-    //   "2x 45 1x 35 per side"    -> 125   (one side summed, never doubled,
-    //                                       bar and machine ignored)
+    //   "2x 45 1x 35 per side"    -> 250   (one side summed, then doubled
+    //                                       for both sides; bar and machine
+    //                                       ignored)
     //   "2x45 + 1x10/25 per side" -> null  (review)
     //   "50 or above 42.5"        -> null  (review)
     //   ""                        -> null  (nothing typed; see isBlank)
@@ -73,7 +74,7 @@
         const toks = rest.split(' ');
 
         // "45 per side": a lone number is the load on one side
-        if (toks.length === 1 && PLAIN.test(toks[0])) return Number(toks[0]);
+        if (toks.length === 1 && PLAIN.test(toks[0])) return Number(toks[0]) * 2;
 
         let total = 0;
         for (const tok of toks) {
@@ -91,8 +92,23 @@
             const only = toks[0].match(PLATE);
             if (Number(only[1]) >= 3 && [5, 10, 15].indexOf(Number(only[2])) !== -1) return null;
         }
-        // float noise from 2.5 plates
-        return Math.round(total * 100) / 100;
+        // both sides; float noise from 2.5 plates
+        return Math.round(total * 2 * 100) / 100;
+    }
+
+    // Sessions saved before per-side weights counted both sides hold the
+    // one-side number. Doubles those in place; returns how many changed.
+    // Safe to run every load: a fixed row already equals parseWeight.
+    function fixPerSideWeights(history) {
+        let changed = 0;
+        (history || []).forEach(function (h) {
+            (h && h.exercises || []).forEach(function (e) {
+                if (!e || e.weightFixed || typeof e.weight !== 'number' || !e.weightRaw) return;
+                const now = parseWeight(e.weightRaw);
+                if (now !== null && e.weight > 0 && now === e.weight * 2) { e.weight = now; changed++; }
+            });
+        });
+        return changed;
     }
 
     // ---------- names ----------
@@ -465,6 +481,7 @@
         progress: progress,
         groupOf: groupOf,
         parseWeight: parseWeight,
+        fixPerSideWeights: fixPerSideWeights,
         liftKey: liftKey,
         repsDone: repsDone,
         snapshotExercise: snapshotExercise,

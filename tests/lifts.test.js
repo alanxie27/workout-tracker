@@ -5,14 +5,14 @@ const L = require('../lifts.js');
 const w = [
   ['125', 125], ['125 lbs', 125], ['125lb', 125], [' 42.5 ', 42.5],
   ['100/90', 100], ['100 / 90 / 80', 100], ['100/90lbs', 100],
-  ['2x 45 1x 35 per side', 125], ['2x45 1x35 per side', 125],
-  ['per side 2x45 1x35', 125], ['2 x 45, 1 x 35 lbs per side', 125],
-  ['1x35 2x45 each side', 125], ['45 per side', 45], ['2x45 + 1x10 per side', 100],
-  ['2x45 per side + bar', 90], ['2x45 per side machine', 90], ['4x2.5 per side', 10],
+  ['2x 45 1x 35 per side', 250], ['2x45 1x35 per side', 250],
+  ['per side 2x45 1x35', 250], ['2 x 45, 1 x 35 lbs per side', 250],
+  ['1x35 2x45 each side', 250], ['45 per side', 90], ['2x45 + 1x10 per side', 200],
+  ['2x45 per side + bar', 180], ['2x45 per side machine', 180], ['4x2.5 per side', 20],
   ['*red*125*red*', 125],
-  ['2x45 + 1x10/25 per side', 100], ['1x45 + 1x20 per side', 65], ['85 or 80', 80], ['47.5? after 42.5', 42.5], ['47.5 (one above 50)', 47.5], ['50 or above 42.5', 42.5], ['2x45', null],
+  ['2x45 + 1x10/25 per side', 200], ['1x45 + 1x20 per side', 130], ['85 or 80', 80], ['47.5? after 42.5', 42.5], ['47.5 (one above 50)', 47.5], ['50 or above 42.5', 42.5], ['2x45', null],
   ['heavy', null],
-  ['per side: 2x 45', 90], ['per side: 2x 45 1x 10', 100], ['per side: 1x 45 1x 35', 80],
+  ['per side: 2x 45', 180], ['per side: 2x 45 1x 10', 200], ['per side: 1x 45 1x 35', 160],
   ['45 per side 3x8', null], ['3x10 per side', null], ['45 each side 2 sides', null], ['2 sides', null],
   ['2x45 side', null], ['5x45 per side', null], ['2x45 45 per side', null], ['', null], [null, null], ['per side', null],
 ];
@@ -61,7 +61,17 @@ const p = L.readExport('workout-data-2026-10-05.json', exp);
 assert.strictEqual(p.date, '2026-10-05');
 assert.strictEqual(p.rows.length, 3, 'synced dup collapsed, empty skipped, different Row kept');
 assert.strictEqual(p.review.length, 0);
-assert.strictEqual(p.rows[1].weight, 100);
+assert.strictEqual(p.rows[1].weight, 200);
+
+// fixPerSideWeights: old one-side numbers doubled once, everything else left alone
+const oldHist = [{ exercises: [
+  { weightRaw: 'per side: 2x 45 1x 10', weight: 100 },
+  { weightRaw: '180', weight: 180 },
+  { weightRaw: '2x45 + 1x10/25 per side', weight: 120, weightFixed: '120' },
+  { weightRaw: '45 per side', weight: null } ] }, { workout: 'upperA' }];
+assert.strictEqual(L.fixPerSideWeights(oldHist), 1);
+assert.deepStrictEqual(oldHist[0].exercises.map(e => e.weight), [200, 180, 120, null]);
+assert.strictEqual(L.fixPerSideWeights(oldHist), 0, 'second run changes nothing');
 assert.strictEqual(p.rows[0].reps, '9-8-8');
 assert.throws(() => L.readExport('x.json', { foo: 1 }));
 assert.strictEqual(L.exportDate('backup.json', { workoutHistory: [{ date: '2026-09-01T10:00:00Z' }, { date: '2026-09-03T10:00:00Z' }] }), '2026-09-03');
